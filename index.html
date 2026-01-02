@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Journal Pro 2026</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg: #0b1120;
+            --sidebar-bg: #1e293b;
+            --card-bg: #111827;
+            --accent: #3b82f6;
+            --text: #f8fafc;
+            --success: #10b981;
+            --danger: #ef4444;
+            --be-blue: #0ea5e9;
+            --neutral: #94a3b8;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); display: flex; overflow-x: hidden; }
+
+        /* Sidebar Style */
+        .sidebar {
+            width: 260px; background: var(--sidebar-bg); height: 100vh;
+            position: fixed; left: -260px; transition: 0.3s ease; z-index: 9999;
+            border-right: 1px solid #334155;
+        }
+        .sidebar.active { left: 0; }
+        .sidebar-header { padding: 30px; text-align: center; font-size: 1.2rem; font-weight: bold; color: var(--accent); border-bottom: 1px solid #334155; }
+        .sidebar ul { list-style: none; padding: 20px 0; }
+        .sidebar li { padding: 15px 25px; cursor: pointer; display: flex; align-items: center; gap: 15px; color: var(--neutral); transition: 0.2s; }
+        .sidebar li:hover { background: #334155; color: white; border-left: 4px solid var(--accent); }
+
+        /* Main Content */
+        .main { flex: 1; padding: 20px; width: 100%; transition: 0.3s; }
+        header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; background: var(--sidebar-bg); padding: 15px 20px; border-radius: 12px; position: sticky; top: 0; z-index: 1000; }
+        #menu-btn { font-size: 24px; background: none; border: none; color: white; cursor: pointer; }
+
+        /* Dashboard Cards */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .card { background: var(--card-bg); padding: 20px; border-radius: 16px; border: 1px solid #1f2937; position: relative; overflow: hidden; }
+        .card h5 { margin: 0; font-size: 0.75rem; color: var(--neutral); text-transform: uppercase; }
+        .card p { margin: 10px 0 0; font-size: 1.2rem; font-weight: bold; }
+
+        /* Forms */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; background: var(--card-bg); padding: 25px; border-radius: 16px; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; }
+        label { font-size: 0.85rem; color: var(--neutral); }
+        input, select, textarea { padding: 12px; border-radius: 8px; border: 1px solid #374151; background: #030712; color: white; outline: none; }
+        .btn-save { grid-column: 1/-1; padding: 15px; background: var(--accent); border: none; color: white; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 1rem; }
+
+        /* History Table */
+        .table-wrapper { overflow-x: auto; background: var(--card-bg); border-radius: 16px; border: 1px solid #1f2937; }
+        table { width: 100%; border-collapse: collapse; min-width: 1100px; text-align: right; }
+        th { background: #1e293b; padding: 15px; font-size: 0.85rem; color: var(--neutral); }
+        td { padding: 15px; border-bottom: 1px solid #1f2937; font-size: 0.9rem; }
+        .btn-view { padding: 5px 10px; background: var(--accent); border-radius: 5px; text-decoration: none; color: white; font-size: 0.75rem; }
+
+        /* Calendar */
+        .calendar-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+        .day { min-height: 100px; background: #1e293b; border-radius: 12px; padding: 10px; position: relative; border: 1px solid transparent; }
+        .day.green { background: rgba(16, 185, 129, 0.15); border-color: var(--success); }
+        .day.red { background: rgba(239, 68, 68, 0.15); border-color: var(--danger); }
+        .day.blue { background: rgba(14, 165, 233, 0.15); border-color: var(--be-blue); }
+        .day .no-trade { font-size: 0.65rem; color: #475569; }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">JOURNAL PRO 2026</div>
+        <ul>
+            <li onclick="showSection('dashboard')"><i data-lucide="layout-dashboard"></i> Dashboard</li>
+            <li onclick="showSection('add-trade')"><i data-lucide="plus-circle"></i> Add Trade</li>
+            <li onclick="showSection('history')"><i data-lucide="list"></i> Trade Log</li>
+            <li onclick="showSection('calendar-sec')"><i data-lucide="calendar"></i> Calendar</li>
+            <li onclick="showSection('chart-sec')"><i data-lucide="trending-up"></i> Performance Chart</li>
+            <li onclick="showSection('settings-sec')"><i data-lucide="settings"></i> Settings</li>
+        </ul>
+    </nav>
+
+    <div class="main">
+        <header>
+            <button id="menu-btn">☰</button>
+            <h2 id="page-title">Dashboard</h2>
+        </header>
+
+        <section id="dashboard">
+            <div class="stats-grid">
+                <div class="card" style="border-top: 4px solid var(--accent)"><h5>Capital</h5><p id="stat-cap">$0</p></div>
+                <div class="card"><h5>Current Balance</h5><p id="stat-bal">$0</p></div>
+                <div class="card"><h5>Daily DD Rem.</h5><p id="stat-ddd" style="color:var(--danger)">$0</p></div>
+                <div class="card"><h5>Max DD Rem.</h5><p id="stat-mdd" style="color:var(--danger)">$0</p></div>
+                <div class="card"><h5>Target Rem.</h5><p id="stat-target" style="color:var(--success)">$0</p></div>
+                <div class="card"><h5>Payout (Est)</h5><p id="stat-payout">$0</p></div>
+                <div class="card"><h5>Most Strategy</h5><p id="stat-mstrat">-</p></div>
+                <div class="card"><h5>Most Session</h5><p id="stat-msess">-</p></div>
+                <div class="card"><h5>Account %</h5><p id="stat-perc">0%</p></div>
+            </div>
+        </section>
+
+        <section id="add-trade" class="hidden">
+            <form id="tradeForm" class="form-grid">
+                <div class="form-group"><label>التاريخ</label><input type="date" id="t-date" required></div>
+                <div class="form-group"><label>الأصل / الزوج</label><input type="text" id="t-asset" placeholder="XAUUSD" required></div>
+                <div class="form-group"><label>النوع</label><select id="t-type"><option>Buy</option><option>Sell</option></select></div>
+                <div class="form-group"><label>اللوت</label><input type="number" id="t-lot" step="0.01"></div>
+                <div class="form-group"><label>دخول</label><input type="number" id="t-entry" step="any"></div>
+                <div class="form-group"><label>خروج</label><input type="number" id="t-exit" step="any"></div>
+                <div class="form-group">
+                    <label>حالة الإغلاق</label>
+                    <select id="t-status" onchange="autoPL()">
+                        <option value="Manual">يدوي</option>
+                        <option value="TP">TP (ربح)</option>
+                        <option value="SL">SL (خسارة)</option>
+                        <option value="BE">BE (تعادل)</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>P/L ($)</label><input type="number" id="t-pl" step="any" required></div>
+                <div class="form-group"><label>رابط الصفقة</label><input type="url" id="t-link" placeholder="TradingView Link"></div>
+                <div class="form-group"><label>الاستراتيجية</label><input type="text" id="t-strat"></div>
+                <div class="form-group"><label>الجلسة</label><select id="t-sess"><option>Asia</option><option>London</option><option>NY</option></select></div>
+                <div class="form-group"><label>المدة</label><input type="text" id="t-dur"></div>
+                <div class="form-group"><label>النفسية</label><input type="text" id="t-psy"></div>
+                <div class="form-group" style="grid-column: 1/-1"><label>ملاحظات</label><textarea id="t-notes"></textarea></div>
+                <button type="submit" class="btn-save">حفظ في سجل الصفقات</button>
+            </form>
+        </section>
+
+        <section id="history" class="hidden">
+            <div class="table-wrapper">
+                <table id="tradeTable">
+                    <thead>
+                        <tr>
+                            <th>التاريخ</th><th>الزوج</th><th>النوع</th><th>P/L</th><th>الحالة</th><th>رابط</th><th>الاستراتيجية</th><th>الجلسة</th><th>حذف</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <button onclick="exportCSV()" style="margin-top:15px; padding:10px; background:#475569; color:white; border:none; border-radius:8px; cursor:pointer">تصدير CSV</button>
+        </section>
+
+        <section id="calendar-sec" class="hidden">
+            <div class="calendar-nav">
+                <button onclick="changeMonth(-1)">◀ السابق</button>
+                <h3 id="cal-title"></h3>
+                <button onclick="changeMonth(1)">التالي ▶</button>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+        </section>
+
+        <section id="chart-sec" class="hidden">
+            <div style="height: 450px; background: var(--card-bg); padding: 20px; border-radius: 16px;">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </section>
+
+        <section id="settings-sec" class="hidden">
+            <div class="form-grid">
+                <div class="form-group"><label>رأس المال (Capital)</label><input type="number" id="s-cap"></div>
+                <div class="form-group"><label>Daily DD %</label><input type="number" id="s-ddd"></div>
+                <div class="form-group"><label>Max DD %</label><input type="number" id="s-mdd"></div>
+                <div class="form-group"><label>Target %</label><input type="number" id="s-target"></div>
+                <div class="form-group"><label>Payout %</label><input type="number" id="s-payout"></div>
+                <button class="btn-save" onclick="updateSettings()">تحديث الإعدادات</button>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        let trades = JSON.parse(localStorage.getItem('trades')) || [];
+        let settings = JSON.parse(localStorage.getItem('settings')) || { cap: 10000, ddd: 5, mdd: 10, target: 8, payout: 80 };
+        let currentMonth = new Date();
+        let myChart;
+
+        document.getElementById('menu-btn').onclick = () => document.getElementById('sidebar').classList.toggle('active');
+
+        function showSection(id) {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            document.getElementById('sidebar').classList.remove('active');
+            if(id === 'chart-sec') renderChart();
+            if(id === 'calendar-sec') renderCalendar();
+            if(id === 'dashboard') updateDashboard();
+        }
+
+        function autoPL() {
+            const status = document.getElementById('t-status').value;
+            const pl = document.getElementById('t-pl');
+            if(status === 'BE') pl.value = 0;
+            if(status === 'SL' && pl.value > 0) pl.value = -Math.abs(pl.value);
+            if(status === 'TP' && pl.value < 0) pl.value = Math.abs(pl.value);
+        }
+
+        document.getElementById('tradeForm').onsubmit = (e) => {
+            e.preventDefault();
+            const trade = {
+                id: Date.now(),
+                date: document.getElementById('t-date').value,
+                asset: document.getElementById('t-asset').value.toUpperCase(),
+                type: document.getElementById('t-type').value,
+                pl: parseFloat(document.getElementById('t-pl').value),
+                status: document.getElementById('t-status').value,
+                link: document.getElementById('t-link').value,
+                strat: document.getElementById('t-strat').value,
+                sess: document.getElementById('t-sess').value,
+                notes: document.getElementById('t-notes').value
+            };
+            trades.push(trade);
+            localStorage.setItem('trades', JSON.stringify(trades));
+            updateDashboard();
+            e.target.reset();
+            alert("تم حفظ الصفقة!");
+        };
+
+        function updateDashboard() {
+            const totalPL = trades.reduce((a, b) => a + b.pl, 0);
+            const balance = settings.cap + totalPL;
+            
+            document.getElementById('stat-cap').innerText = `$${settings.cap}`;
+            document.getElementById('stat-bal').innerText = `$${balance.toFixed(2)}`;
+            document.getElementById('stat-perc').innerText = `${((totalPL/settings.cap)*100).toFixed(2)}%`;
+            
+            // حساب الأكثر استخداماً
+            const strats = trades.map(t => t.strat).filter(s => s);
+            const sessions = trades.map(t => t.sess);
+            document.getElementById('stat-mstrat').innerText = getMostFrequent(strats) || "-";
+            document.getElementById('stat-msess').innerText = getMostFrequent(sessions) || "-";
+
+            renderHistory();
+        }
+
+        function getMostFrequent(arr) {
+            return arr.sort((a,b) => arr.filter(v => v===a).length - arr.filter(v => v===b).length).pop();
+        }
+
+        function renderHistory() {
+            const tbody = document.querySelector('#tradeTable tbody');
+            tbody.innerHTML = trades.sort((a,b) => new Date(b.date) - new Date(a.date)).map(t => `
+                <tr>
+                    <td>${t.date}</td><td><b>${t.asset}</b></td><td>${t.type}</td>
+                    <td style="color:${t.pl >= 0 ? 'var(--success)' : 'var(--danger)'}">${t.pl}$</td>
+                    <td>${t.status}</td>
+                    <td>${t.link ? `<a href="${t.link}" target="_blank" class="btn-view">View</a>` : '-'}</td>
+                    <td>${t.strat}</td><td>${t.sess}</td>
+                    <td><button onclick="deleteTrade(${t.id})" style="background:none; border:none; color:red; cursor:pointer">✖</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+            const y = currentMonth.getFullYear(), m = currentMonth.getMonth();
+            document.getElementById('cal-title').innerText = currentMonth.toLocaleString('ar-EG', { month: 'long', year: 'numeric' });
+            
+            const first = new Date(y, m, 1).getDay();
+            const days = new Date(y, m + 1, 0).getDate();
+
+            for(let i=0; i<first; i++) grid.innerHTML += `<div class="day" style="opacity:0"></div>`;
+            
+            for(let d=1; d<=days; d++) {
+                const dStr = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                const dayTrades = trades.filter(t => t.date === dStr);
+                const dayPL = dayTrades.reduce((a, b) => a + b.pl, 0);
+                
+                let cls = '';
+                if(dayTrades.length > 0) {
+                    if(dayPL > 0) cls = 'green';
+                    else if(dayPL < 0) cls = 'red';
+                    else cls = 'blue';
+                }
+
+                grid.innerHTML += `
+                    <div class="day ${cls}">
+                        <b>${d}</b>
+                        <div style="font-size:0.8rem">${dayTrades.length > 0 ? dayPL + '$' : '<span class="no-trade">NO TRADE</span>'}</div>
+                    </div>`;
+            }
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            if(myChart) myChart.destroy();
+            let cur = settings.cap;
+            const points = [settings.cap, ...trades.map(t => { cur += t.pl; return cur; })];
+            
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Initial', ...trades.map(t => t.date)],
+                    datasets: [
+                        { label: 'Equity', data: points, borderColor: '#3b82f6', tension: 0.2, fill: true, backgroundColor: 'rgba(59, 130, 246, 0.1)' },
+                        { label: 'Target', data: Array(points.length).fill(settings.cap * (1 + settings.target/100)), borderColor: '#10b981', borderDash: [5,5], pointRadius: 0 }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        function changeMonth(dir) { currentMonth.setMonth(currentMonth.getMonth() + dir); renderCalendar(); }
+        
+        function deleteTrade(id) { 
+            if(confirm('حذف؟')) { trades = trades.filter(t => t.id !== id); localStorage.setItem('trades', JSON.stringify(trades)); updateDashboard(); }
+        }
+
+        function updateSettings() {
+            settings = {
+                cap: parseFloat(document.getElementById('s-cap').value),
+                ddd: parseFloat(document.getElementById('s-ddd').value),
+                mdd: parseFloat(document.getElementById('s-mdd').value),
+                target: parseFloat(document.getElementById('s-target').value),
+                payout: parseFloat(document.getElementById('s-payout').value)
+            };
+            localStorage.setItem('settings', JSON.stringify(settings));
+            updateDashboard();
+            alert("تم تحديث الإعدادات!");
+        }
+
+        lucide.createIcons();
+        document.getElementById('s-cap').value = settings.cap;
+        updateDashboard();
+    </script>
+</body>
+</html>
